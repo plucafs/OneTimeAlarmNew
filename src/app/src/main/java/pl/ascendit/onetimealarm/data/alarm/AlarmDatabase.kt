@@ -31,9 +31,18 @@ abstract class AlarmDatabase : RoomDatabase() {
     abstract val alarms: AlarmDao
 
     companion object {
-        fun open(context: Context): AlarmDatabase = Room.databaseBuilder(
-            context, AlarmDatabase::class.java, "alarm.db"
-        ).build()
+        @Volatile
+        private var instance: AlarmDatabase? = null
+
+        fun open(context: Context): AlarmDatabase {
+            return instance ?: synchronized(this) {
+                instance ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    AlarmDatabase::class.java,
+                    "alarm.db"
+                ).build().also { instance = it }
+            }
+        }
     }
 
 }

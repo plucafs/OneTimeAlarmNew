@@ -19,6 +19,7 @@
 package pl.ascendit.onetimealarm.data.alarm
 
 import androidx.room.*
+import java.time.LocalDateTime
 
 @Dao
 interface AlarmDao {
@@ -28,8 +29,11 @@ interface AlarmDao {
     @Query("SELECT * FROM alarm WHERE id=:id ")
     fun get(id: Long) : Alarm?
 
+    @Query("SELECT * FROM alarm WHERE datetime=:datetime LIMIT 1")
+    fun getByDatetime(datetime: LocalDateTime) : Alarm?
+
     @Insert
-    fun add(alarm: Alarm)
+    fun add(alarm: Alarm) : Long
 
     @Update
     fun update(alarm: Alarm)

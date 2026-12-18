@@ -18,17 +18,25 @@
 
 package pl.ascendit.onetimealarm.fragment
 
-import android.content.Context
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Build
 import android.os.SystemClock
+import android.net.Uri
+import android.provider.Settings
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.timepicker.MaterialTimePicker
+import pl.ascendit.onetimealarm.R
 import pl.ascendit.onetimealarm.able.Loadable
 import pl.ascendit.onetimealarm.adapter.AlarmItemAdapter
 import pl.ascendit.onetimealarm.data.alarm.Alarm
@@ -39,7 +47,6 @@ import pl.ascendit.onetimealarm.helper.TimeHelper
 import pl.ascendit.onetimealarm.helper.TimePickerHelper
 import pl.ascendit.onetimealarm.logic.AlarmLogic
 import java.time.LocalDateTime
-import java.time.LocalTime
 import kotlin.concurrent.thread
 
 class AlarmFragment : Fragment(), Loadable {
@@ -83,6 +90,7 @@ class AlarmFragment : Fragment(), Loadable {
                 val dialog = DialogAlarmEdit(it)
                 dialog.onAlarmSaved = {
                     AlarmLogic.updateAlarm(requireContext(), it)
+                    requestExactAlarmPermissionIfNeeded()
                 }
                 dialog.onAlarmDeleted = {
                     AlarmLogic.deleteAlarm(requireContext(), it)
@@ -118,6 +126,7 @@ class AlarmFragment : Fragment(), Loadable {
             dialog.addMode = true
             dialog.onAlarmSaved = {
                 AlarmLogic.addAlarm(requireContext(), it)
+                requestExactAlarmPermissionIfNeeded()
             }
             dialog.show(parentFragmentManager, "dialogAlarmAdd")
         }
@@ -141,6 +150,45 @@ class AlarmFragment : Fragment(), Loadable {
             requireActivity().runOnUiThread() {
                 adapter?.replace(data)
             }
+        }
+    }
+
+    private fun requestExactAlarmPermissionIfNeeded() {
+        val context = requireContext()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !AlarmLogic.canScheduleExactAlarms(context)
+        ) {
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.exact_alarm_permission_title)
+                .setMessage(R.string.exact_alarm_permission_message)
+                .setPositiveButton(R.string.open_settings) { _, _ ->
+                    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                        data = Uri.parse("package:${context.packageName}")
+                    }
+                    startActivity(intent)
+                }
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .show()
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.notification_permission_title)
+                .setMessage(R.string.notification_permission_message)
+                .setPositiveButton(R.string.open_settings) { _, _ ->
+                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    }
+                    startActivity(intent)
+                }
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .show()
         }
     }
 }

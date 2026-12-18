@@ -1,4 +1,4 @@
-# About
+# OneTimeAlarmNew
 The use case for this app is creating reminders which are only relevant once in a time and they don't repeat such as reminders to go to the train on 15:30.
 Using standard alarm app I had a lot of alarms which then I had to delete manually to avoid clutter.
 Using the standard calendar event notifications were not loud enough so I could forget about them if I didn't have my phone nearby.
@@ -9,13 +9,15 @@ In this app it's only possible to set alarms which don't repeat and only for tod
 Don't expect this app to be used as a replacement for your standard alarm app or calendar! 
 It's a different type of application! It is not a calendar or standard alarm clock app.
 
+On Android 12 and newer, allow **Alarms & reminders** access when prompted; otherwise saved alarms cannot be scheduled. On Android 13 and newer, allow notifications so the alarm and its stop control are visible.
+
 # Download
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
      alt="Get it on F-Droid"
      height="80">](https://f-droid.org/packages/pl.ascendit.onetimealarm/)
 
-or get the APK from the [Releases section](https://github.com/matdlu/OneTimeAlarm/releases/latest).
+or get the APK from the [Releases section](https://github.com/plucafs/OneTimeAlarmNew/releases/latest).
 
 # Screenshots
 ### Alarm view
@@ -34,4 +36,3 @@ or get the APK from the [Releases section](https://github.com/matdlu/OneTimeAlar
 # Bonus
 This what I mean by clutter in the standard alarm app. I had over hundred alarms ;)
 ![Standard alarm clock screen](./store/en/screens/standard_alarm_clock.png)
-

@@ -1,0 +1,2 @@
+Naprawiono alarmy, które nie uruchamiały się po zatrzymaniu procesu aplikacji.
+Poprawiono obsługę uprawnień dokładnych alarmów i zgodność z Androidem.

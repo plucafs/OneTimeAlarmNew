@@ -18,18 +18,20 @@
 
 package pl.ascendit.onetimealarm
 
-import org.junit.Test
+import android.app.Application
+import pl.ascendit.onetimealarm.data.alarm.AlarmDatabase
+import pl.ascendit.onetimealarm.logic.AlarmLogic
+import pl.ascendit.onetimealarm.logic.SettingsLogic
+import pl.ascendit.onetimealarm.logic.SoundLogic
+import pl.ascendit.onetimealarm.receiver.NotificationReceiver
 
-import org.junit.Assert.*
-
-/**
- * Example local unit test, which will execute on the development machine (host).
- *
- * See [testing documentation](http://d.android.com/tools/testing).
- */
-class ExampleUnitTest {
-    @Test
-    fun addition_isCorrect() {
-        assertEquals(4, 2 + 2)
+class OneTimeAlarmApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        AlarmDatabase.open(this)
+        AlarmLogic.initialize(this)
+        SettingsLogic.load(this)
+        SoundLogic.init(this)
+        NotificationReceiver.createNotificationChannel(this)
     }
 }

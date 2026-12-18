@@ -18,117 +18,168 @@
 
 package pl.ascendit.onetimealarm.logic
 
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.app.AlarmManager
 import android.app.NotificationManager
-import android.content.Context
-import android.util.Log
 import pl.ascendit.onetimealarm.able.Loadable
 import pl.ascendit.onetimealarm.able.Updatable
 import pl.ascendit.onetimealarm.data.alarm.Alarm
 import pl.ascendit.onetimealarm.data.alarm.AlarmDatabase
 import pl.ascendit.onetimealarm.helper.PendingIntentHelper
-import pl.ascendit.onetimealarm.helper.TimeHelper
-import java.time.*
-import kotlin.concurrent.thread
-
+import pl.ascendit.onetimealarm.service.AlarmPlaybackService
+import java.time.LocalDateTime
+import java.util.concurrent.Executors
 
 object AlarmLogic {
-    val lTag = "AlarmLogic"
-    lateinit var alarmDatabase: AlarmDatabase
-    lateinit var alarmManager: AlarmManager
-    lateinit var loadable: Loadable
-    var updatable: Updatable? = null
-    var initialized = false
+    private const val TAG = "AlarmLogic"
+    private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "alarm-database").apply { isDaemon = true }
+    }
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    private fun scheduleAlarm(context: Context, alarm: Alarm) {
-        Log.d(lTag, "scheduling alarm: ${alarm}")
-        val pendingIntent = PendingIntentHelper.createNotificationReceiver(context, alarm)
-        alarmManager.setAlarmClock(
-            AlarmManager.AlarmClockInfo(TimeHelper.toEpochMilli(alarm.datetime), pendingIntent),
-            pendingIntent
-        )
+    @Volatile
+    private var repository: AlarmRepository? = null
+
+    var loadable: Loadable? = null
+    var updatable: Updatable? = null
+
+    fun initialize(context: Context) {
+        if (repository != null) return
+
+        synchronized(this) {
+            if (repository == null) {
+                val database = AlarmDatabase.open(context.applicationContext)
+                repository = AlarmRepository(
+                    database.alarms,
+                    AndroidAlarmScheduler(context.applicationContext)
+                )
+            }
+        }
     }
 
-    private fun unscheduleAlarm(context: Context, alarm: Alarm) {
-        Log.d(lTag, "unscheduling alarm: ${alarm}")
-        val pendingIntent = PendingIntentHelper.createNotificationReceiver(context, alarm)
-        alarmManager.cancel(pendingIntent)
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+            manager.canScheduleExactAlarms()
     }
 
     fun addAlarm(context: Context, alarm: Alarm) {
+        initialize(context)
         updatable?.add(alarm)
-        thread {
-            alarmDatabase.alarms.add(alarm)
+        ioExecutor.execute {
+            try {
+                repository?.add(alarm)
+            } catch (exception: Exception) {
+                Log.e(TAG, "Failed to save alarm $alarm", exception)
+                refreshAlarmList()
+            }
         }
-        scheduleAlarm(context, alarm)
     }
 
     fun updateAlarm(context: Context, newAlarm: Alarm) {
+        initialize(context)
         updatable?.replace(newAlarm)
-        thread {
-            val oldAlarm = alarmDatabase.alarms.get(newAlarm.id)
-            alarmDatabase.alarms.update(newAlarm)
-            if ( oldAlarm != null ) {
-                unscheduleAlarm(context, oldAlarm)
-            } else {
-                Log.e(lTag, "cannot find old alarm")
+        ioExecutor.execute {
+            try {
+                repository?.update(newAlarm)
+            } catch (exception: Exception) {
+                Log.e(TAG, "Failed to update alarm $newAlarm", exception)
+                refreshAlarmList()
             }
         }
-        scheduleAlarm(context, newAlarm)
     }
 
-    fun deleteAlarm(context: Context, alarm: Alarm, fromReceiver: Boolean = false) {
+    fun deleteAlarm(context: Context, alarm: Alarm) {
+        initialize(context)
         updatable?.remove(alarm)
-        thread {
-            alarmDatabase.alarms.delete(alarm)
-            if (fromReceiver) {
-                loadable.loadData()
+        ioExecutor.execute {
+            try {
+                repository?.delete(alarm)
+            } catch (exception: Exception) {
+                Log.e(TAG, "Failed to delete alarm $alarm", exception)
+                refreshAlarmList()
             }
         }
-        unscheduleAlarm(context, alarm)
     }
 
-    fun deleteAlarm(context: Context, datetimeStr: String, fromReceiver: Boolean = false) {
-        val triggered = getTriggeredAlarm(LocalDateTime.parse(datetimeStr))
-        if ( triggered == null ) {
-            Log.e(lTag, "Alarm triggered but no alarm found in database.")
-            return
-        }
-        Log.d(lTag, "triggered alarm: ${triggered}")
-        deleteAlarm(context, triggered, fromReceiver)
-    }
+    /**
+     * Resolves and consumes the alarm on the database executor before the receiver returns.
+     * [onComplete] is invoked on that executor and must finish any BroadcastReceiver
+     * PendingResult it owns.
+     */
+    fun handleAlarmFired(
+        context: Context,
+        alarmId: Long?,
+        datetime: LocalDateTime?,
+        onComplete: (Alarm?) -> Unit
+    ) {
+        initialize(context)
+        ioExecutor.execute {
+            val alarm = try {
+                repository?.consume(alarmId, datetime)
+            } catch (exception: Exception) {
+                Log.e(TAG, "Failed to consume fired alarm", exception)
+                null
+            }
 
-    fun getTriggeredAlarm(alarmDatetime: LocalDateTime) : Alarm? {
-        var triggered: Alarm? = null
-        thread {
-            for (alarm in alarmDatabase.alarms.getAll()) {
-                if (alarm.datetime.isEqual(alarmDatetime)) {
-                    triggered = alarm
-                    Log.d(lTag, "Alarm found: ${triggered}")
-                    break
+            if (alarm != null) {
+                mainHandler.post {
+                    updatable?.remove(alarm)
+                    loadable?.loadData()
                 }
             }
-        }.join()
-        return triggered
+
+            onComplete(alarm)
+        }
     }
 
-    fun getNotificationId(datetimeStr: String) : Int {
-        return "notification${datetimeStr}".hashCode()
+    fun restartAllAlarms(context: Context, onComplete: (Boolean) -> Unit = {}) {
+        initialize(context)
+        ioExecutor.execute {
+            val scheduled = try {
+                repository?.rescheduleAll() ?: false
+            } catch (exception: Exception) {
+                Log.e(TAG, "Failed to restore alarms", exception)
+                false
+            }
+            onComplete(scheduled)
+        }
     }
+
+    fun hasAlarms(context: Context, onResult: (Boolean) -> Unit) {
+        initialize(context)
+        ioExecutor.execute {
+            val result = try {
+                repository?.hasAlarms() ?: false
+            } catch (exception: Exception) {
+                Log.e(TAG, "Failed to inspect saved alarms", exception)
+                false
+            }
+            mainHandler.post { onResult(result) }
+        }
+    }
+
+    private fun refreshAlarmList() {
+        mainHandler.post { loadable?.loadData() }
+    }
+
+    fun getNotificationId(alarmId: Long): Int =
+        PendingIntentHelper.notificationId(alarmId)
+
+    /** Kept for notifications created by older releases. */
+    fun getNotificationId(datetimeStr: String): Int =
+        PendingIntentHelper.legacyNotificationId(datetimeStr)
 
     fun alarmOff(context: Context, notificationId: Int) {
+        val appContext = context.applicationContext
         SoundLogic.stop()
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        appContext.stopService(Intent(appContext, AlarmPlaybackService::class.java))
+        val notificationManager =
+            appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(notificationId)
-    }
-
-
-    fun restartAllAlarms(context: Context) {
-        Log.d(lTag, "restarting all alarms")
-        thread {
-            for (alarm in alarmDatabase.alarms.getAll()) {
-                scheduleAlarm(context, alarm)
-            }
-        }
     }
 }

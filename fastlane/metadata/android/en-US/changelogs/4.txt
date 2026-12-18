@@ -1,0 +1,2 @@
+Fixed alarms not firing when the app process was stopped.
+Improved exact-alarm permission handling and Android compatibility.

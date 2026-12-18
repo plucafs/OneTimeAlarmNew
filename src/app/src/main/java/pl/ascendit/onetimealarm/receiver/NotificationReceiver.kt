@@ -25,79 +25,64 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import pl.ascendit.onetimealarm.R
-import pl.ascendit.onetimealarm.data.alarm.Alarm
-import pl.ascendit.onetimealarm.helper.PendingIntentHelper
 import pl.ascendit.onetimealarm.logic.AlarmLogic
-import pl.ascendit.onetimealarm.logic.SoundLogic
+import pl.ascendit.onetimealarm.service.AlarmPlaybackService
 import java.time.LocalDateTime
-import kotlin.concurrent.thread
 
 class NotificationReceiver : BroadcastReceiver() {
-    private val lTag = "NotificationReciever"
-
     override fun onReceive(context: Context, intent: Intent) {
-        val offAlarmActionTitle = context.getString(R.string.stop_alarm_turn_off_alarm)
+        val pendingResult = goAsync()
+        val appContext = context.applicationContext
+        AlarmLogic.initialize(appContext)
 
-        val datetimeStr = intent.getStringExtra("ALARM_DATETIME")
-        if (datetimeStr == null) {
-            Log.e(lTag,"datetimeStr is null")
+        val alarmId = if (intent.hasExtra(EXTRA_ALARM_ID)) {
+            intent.getLongExtra(EXTRA_ALARM_ID, 0L).takeIf { it > 0L }
+        } else {
+            null
+        }
+        val datetime = intent.getStringExtra(EXTRA_ALARM_DATETIME)
+            ?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
+
+        if (alarmId == null && datetime == null) {
+            Log.e(TAG, "Alarm broadcast has neither a valid ID nor datetime")
+            pendingResult.finish()
             return
         }
 
-        val datetime = LocalDateTime.parse(datetimeStr)
-        Log.d(lTag, "datetime: ${datetimeStr}")
-
-        val triggered: Alarm? = AlarmLogic.getTriggeredAlarm(datetime)
-        if (triggered == null) {
-            Log.e(lTag, "Alarm triggered but no alarm found in database.")
-            return
-        }
-        Log.d(lTag, "triggered alarm: ${triggered}")
-
-        thread {
-            SoundLogic.play()
-        }
-
-        AlarmLogic.deleteAlarm(context, datetimeStr, true)
-
-        val notificationId = AlarmLogic.getNotificationId(datetimeStr)
-
-        val buttonReceiverPendingIntent = PendingIntentHelper.createButtonReceiver(context, datetimeStr, notificationId)
-        val stopAlarmPendingIntent = PendingIntentHelper.createStopAlarm(context, datetimeStr, triggered.timeStr(), triggered.name)
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID).apply {
-            setSmallIcon(R.drawable.ic_baseline_alarm_24)
-            setContentTitle(triggered.timeStr())
-            if ( ! triggered.name.isEmpty() ) {
-                setContentText(triggered.name)
+        AlarmLogic.handleAlarmFired(appContext, alarmId, datetime) { alarm ->
+            try {
+                if (alarm == null) {
+                    Log.e(TAG, "Fired alarm could not be found in the database")
+                } else {
+                    AlarmPlaybackService.start(appContext, alarm)
+                }
+            } catch (exception: Exception) {
+                Log.e(TAG, "Could not start alarm playback", exception)
+            } finally {
+                pendingResult.finish()
             }
-            setPriority(NotificationCompat.PRIORITY_HIGH)
-            setCategory(NotificationCompat.CATEGORY_ALARM)
-            setFullScreenIntent(stopAlarmPendingIntent, true)
-            addAction(R.drawable.ic_baseline_alarm_off_24, offAlarmActionTitle, buttonReceiverPendingIntent)
-        }
-
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        with(notificationManager) {
-            val notification = builder.build()
-            notify(notificationId, notification)
         }
     }
 
     companion object {
-        private val CHANNEL_ID = "otaalarmchannel"
+        private const val TAG = "NotificationReceiver"
+        private const val EXTRA_ALARM_ID = "ALARM_ID"
+        private const val EXTRA_ALARM_DATETIME = "ALARM_DATETIME"
+        const val CHANNEL_ID = "otaalarmchannel"
 
         fun createNotificationChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val name = context.getString(R.string.notification_channel_name)
-                val descriptionText = context.getText(R.string.notification_channel_desc)
-                val importance = NotificationManager.IMPORTANCE_HIGH
-                val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
-                    description = descriptionText as String?
+                val notificationManager =
+                    context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    context.getString(R.string.notification_channel_name),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = context.getString(R.string.notification_channel_desc)
                     setSound(null, null)
                 }
-                val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 notificationManager.createNotificationChannel(channel)
             }
         }

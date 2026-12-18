@@ -18,11 +18,11 @@
   -->
 
 <resources>
-    <string name="app_name">Jednorazowy alarm</string>
+    <string name="app_name">OneTimeAlarmNew</string>
     <string name="about_thank_you">Dziękuje za korzystanie z mojej aplikacji</string>
-    <string name="app_long_name">Jednorazowy alarm</string>
+    <string name="app_long_name">OneTimeAlarmNew</string>
     <string name="version">wersja</string>
-    <string name="version_info">Jednorazowy alarm</string>
+    <string name="version_info">OneTimeAlarmNew</string>
     <string name="about_contact_me">Skontaktuj się ze mną</string>
     <string name="about_find_me">Znajdź mnie na</string>
     <string name="mail_subject">OTA: Temat</string>
@@ -39,6 +39,7 @@
     <string name="dialog_alarm_day_hint">Dzień</string>
     <string name="dialog_alarm_name_hint">Nazwa</string>
     <string name="stop_alarm_turn_off_alarm">Wyłącz alarm</string>
+    <string name="stop_alarm_swipe_hint">Przesuń suwak do końca, aby wyłączyć alarm</string>
     <string name="choose_ringtone">Wybierz dzwonek</string>
     <string name="alarm_sound">Dzwonek</string>
     <string name="vibrate">Wibracje</string>
@@ -54,4 +55,10 @@
     <string name="menu_settings">Ustawienia</string>
     <string name="menu_about">Informacje o aplikacji</string>
     <string name="clock12">Zegar 12 godzinny</string>
+    <string name="open_settings">Otwórz ustawienia</string>
+    <string name="exact_alarm_permission_title">Zezwól na alarmy i przypomnienia</string>
+    <string name="exact_alarm_permission_message">Android wymaga dostępu do dokładnych alarmów, aby alarm zadzwonił o wybranej porze. Alarm został zapisany, ale nie uruchomi się, dopóki nie przyznasz tego dostępu.</string>
+    <string name="exact_alarm_permission_missing">Alarmy nie są zaplanowane. Zezwól na dostęp do alarmów i przypomnień w ustawieniach systemu.</string>
+    <string name="notification_permission_title">Zezwól na powiadomienia alarmów</string>
+    <string name="notification_permission_message">Powiadomienia są potrzebne, aby wyświetlić alarm i przycisk wyłączenia. Możesz je włączyć w ustawieniach aplikacji.</string>
 </resources>

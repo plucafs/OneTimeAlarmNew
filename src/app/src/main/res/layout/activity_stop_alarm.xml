@@ -22,47 +22,73 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/alarm_screen_background"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
     tools:context=".StopAlarmActivity">
 
     <TextView
         android:id="@+id/tvTime"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:gravity="center"
         android:text="@string/alarm_item_time_example"
-        android:textSize="54sp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:textColor="@color/white"
+        android:textSize="88sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toTopOf="@+id/tvName"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.2" />
+        app:layout_constraintVertical_chainStyle="packed"
+        app:layout_constraintVertical_bias="0.35" />
 
     <TextView
         android:id="@+id/tvName"
         android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginStart="72dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="72dp"
-        android:layout_marginBottom="32dp"
-        android:gravity="center|top"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:maxLines="4"
+        android:ellipsize="end"
         android:text="@string/alarm_item_name_example"
-        android:textSize="24sp"
-        app:layout_constraintBottom_toTopOf="@+id/btAlarmOff"
+        android:textColor="@color/white"
+        android:textSize="38sp"
+        app:layout_constraintBottom_toTopOf="@+id/tvSwipeHint"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tvTime" />
 
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/btAlarmOff"
-        android:layout_width="wrap_content"
+    <TextView
+        android:id="@+id/tvSwipeHint"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:clickable="true"
-        android:text="@string/stop_alarm_turn_off_alarm"
-        app:icon="@drawable/ic_baseline_alarm_off_24"
-        app:layout_constraintVertical_bias="0.78"
+        android:layout_marginTop="36dp"
+        android:gravity="center"
+        android:text="@string/stop_alarm_swipe_hint"
+        android:textColor="@color/alarm_screen_hint"
+        android:textSize="18sp"
+        app:layout_constraintBottom_toTopOf="@+id/sbStopAlarm"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tvName" />
+
+    <SeekBar
+        android:id="@+id/sbStopAlarm"
+        android:layout_width="0dp"
+        android:layout_height="72dp"
+        android:layout_marginBottom="48dp"
+        android:contentDescription="@string/stop_alarm_swipe_hint"
+        android:max="100"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:progressBackgroundTint="@color/alarm_stop_track"
+        android:progressTint="@color/alarm_stop_progress"
+        android:splitTrack="false"
+        android:thumbTint="@color/white"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/tvSwipeHint" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

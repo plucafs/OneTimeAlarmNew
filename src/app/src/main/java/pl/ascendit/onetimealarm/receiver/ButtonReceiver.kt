@@ -23,23 +23,32 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import pl.ascendit.onetimealarm.logic.AlarmLogic
+import pl.ascendit.onetimealarm.service.AlarmPlaybackService
 
 /* Receives when Button is pressed on notification */
 class ButtonReceiver : BroadcastReceiver() {
     val lTag = "ButtonReceiver"
 
     override fun onReceive(context: Context, intent: Intent) {
-        val notificationId = intent.getStringExtra("NOTIFICATION_ID")
-        if ( notificationId == null ) {
-            Log.e(lTag, "notificationId is null")
+        val intNotificationId =
+            intent.getIntExtra("NOTIFICATION_ID", Int.MIN_VALUE)
+        val notificationId = when {
+            intNotificationId != Int.MIN_VALUE -> intNotificationId
+            intent.hasExtra("ALARM_ID") ->
+                AlarmLogic.getNotificationId(intent.getLongExtra("ALARM_ID", 0L))
+            else ->
+                intent.getStringExtra("NOTIFICATION_ID")?.toIntOrNull() ?: Int.MIN_VALUE
+        }
+        if (notificationId == Int.MIN_VALUE) {
+            Log.e(lTag, "notificationId is missing or invalid")
             return
         }
 
         val action = intent.getStringExtra("ACTION")
-        if ( action == "off") {
-            Log.d(lTag, "alarm turned off ")
-            AlarmLogic.alarmOff(context, Integer.parseInt(notificationId))
-        } else if ( action == null ) {
+        if (action == "off" || action == AlarmPlaybackService.ACTION_STOP) {
+            Log.d(lTag, "alarm turned off")
+            AlarmLogic.alarmOff(context, notificationId)
+        } else if (action == null) {
             Log.e(lTag, "action is null")
             return
         } else {

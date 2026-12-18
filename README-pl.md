@@ -1,4 +1,4 @@
-# O aplikacji
+# OneTimeAlarmNew
 Ta aplikacja służy do tworzenia jednorazowych alarmów, które nie powtarzają się w czasie, np. alarm że o 15:30 jest pociąg.
 Wykorzystując do tego celu zwykłą aplikacje do alarmów, musiałem każdy taki alarm usuwać ręcznie aby utrzymać porządek.
 Wykorzystując kalendarz przypomnienia były zbyt ciche więc mogłem ich nie zauważyć, jeśli nie miałem telefonu przed sobą.
@@ -8,6 +8,8 @@ PROSZĘ PRZECZYTAĆ PRZED UŻYCIEM!
 W tej aplikacji możliwe jest tylko ustawienie alarmu na dzisiaj lub jutro!
 Proszę nie oczekiwać że ta aplikacja zastąpi domyślną aplikacje alarmu lub kalendarza!
 To po prostu inny rodzaj aplikacji, służy tylko do ustawiania jednorazowych alarmów!
+
+Na Androidzie 12 i nowszym zezwól na dostęp **Alarmy i przypomnienia**; bez niego zapisane alarmy nie mogą być zaplanowane. Na Androidzie 13 i nowszym zezwól na powiadomienia, aby alarm i przycisk wyłączenia były widoczne.
 
 # Zdjęcia
 ### Ekrań alarmów
@@ -26,4 +28,3 @@ To po prostu inny rodzaj aplikacji, służy tylko do ustawiania jednorazowych al
 # Bonus
 Taki miałem bałagan w zwykłej aplikacji od alarmów ;)
 ![Ekran zwykłej aplikacji do alarmów](./store/en/screens/standard_alarm_clock.png)
-

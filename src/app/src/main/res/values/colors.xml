@@ -29,12 +29,16 @@
     <color name="primaryDarkColor">#26418f</color>
     -->
     <color name="primaryTextLight">#ffffff</color>
-    <color name="primary">#3F51B5</color>
-    <color name="primaryDark">#303F9F</color>
-    <color name="primaryLight">#C5CAE9</color>
-    <color name="accent">#536DFE</color>
+    <color name="primary">#3FB541</color>
+    <color name="primaryDark">#309F33</color>
+    <color name="primaryLight">#C5E9C6</color>
+    <color name="accent">#53FE56</color>
     <color name="primaryTextDark">#212121</color>
     <color name="secondaryText">#757575</color>
     <color name="icons">#FFFFFF</color>
     <color name="divider">#BDBDBD</color>
+    <color name="alarm_screen_background">#10131C</color>
+    <color name="alarm_screen_hint">#D4D9E3</color>
+    <color name="alarm_stop_track">#465063</color>
+    <color name="alarm_stop_progress">#E64646</color>
 </resources>
